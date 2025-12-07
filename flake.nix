@@ -13,26 +13,20 @@
       in
       {
         devShells.default = pkgs.mkShell {
-          # Tools needed at build time (like pkg-config)
-          nativeBuildInputs = with pkgs; [
-            pkg-config
-          ];
+          nativeBuildInputs = with pkgs; [ pkg-config ];
+          buildInputs = with pkgs; [ openssl ];
 
-          # Libraries needed at runtime/link time
-          buildInputs = with pkgs; [
-            openssl
-          ];
-
-          # Environment variables to help compilers/linkers find OpenSSL
           shellHook = ''
             export OPENSSL_DIR="${pkgs.openssl.dev}"
             export OPENSSL_LIB_DIR="${pkgs.openssl.out}/lib"
             export OPENSSL_INCLUDE_DIR="${pkgs.openssl.dev}/include"
-            
-            # Often required for Rust crates (openssl-sys) to find the system library
             export PKG_CONFIG_PATH="${pkgs.openssl.dev}/lib/pkgconfig"
+
+            # --- THE FIX IS HERE ---
+            # This allows the binary to find libssl.so.3 at runtime
+            export LD_LIBRARY_PATH="${pkgs.lib.makeLibraryPath [ pkgs.openssl ]}:$LD_LIBRARY_PATH"
             
-            echo "Environment loaded: OpenSSL is ready."
+            echo "Environment loaded. LD_LIBRARY_PATH set."
           '';
         };
       }
