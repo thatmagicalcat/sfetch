@@ -20,7 +20,7 @@ const IMAGE_WIDTH: u32 = 30;
 
 #[tokio::main]
 async fn main() -> Result<(), Box<dyn std::error::Error>> {
-    dotenv()?;
+    _ = dotenv();
 
     let mut stdout = stdout();
     let FullTrack {
