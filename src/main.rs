@@ -1,5 +1,8 @@
 use std::io::stdout;
 
+mod config;
+use config::Settings;
+
 use dotenvy::dotenv;
 use rspotify::{
     AuthCodeSpotify, Credentials, OAuth,
@@ -15,12 +18,10 @@ use crossterm::{
     terminal::{Clear, ClearType},
 };
 
-// TODO: move to config
-const IMAGE_WIDTH: u32 = 30;
-
 #[tokio::main]
 async fn main() -> Result<(), Box<dyn std::error::Error>> {
     _ = dotenv();
+    let settings = Settings::new()?;
 
     let mut stdout = stdout();
     let FullTrack {
@@ -42,12 +43,12 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     }?;
 
     let conf = viuer::Config {
-        width: Some(IMAGE_WIDTH),
+        width: Some(settings.image_width),
         transparent: true,
         ..Default::default()
     };
 
-    let padding = 4;
+    let padding = settings.padding as u16;
     let mut start_col = padding;
     let mut current_row_offset = 1;
     let mut print_height = u32::MAX;
@@ -66,7 +67,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         }?;
 
         print_height = actual_h;
-        start_col += actual_w;
+        start_col += actual_w as u16;
     };
 
     let mut print_line = |key: &str, value: &str, color: Color| {
@@ -91,13 +92,34 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         .collect::<Vec<_>>()
         .join(", ");
 
-    print_line("Track", &track, Color::Green);
-    print_line("Type", &r#type.to_string(), Color::DarkYellow);
-    print_line("Artists", &artists, Color::Blue);
-    print_line("Album", &album.name, Color::Magenta);
-    print_line("Popularity", &format!("{popularity}%"), Color::Cyan);
-    print_line("Duration", &format_time(duration), Color::Yellow);
-    print_line("Explicit", if explicit { "Yes" } else { "No" }, Color::Red);
+    for field in &settings.order {
+        match field.as_str() {
+            "Track" => print_line("Track", &track, config::parse_color(&settings.track_color)),
+            "Type" => print_line(
+                "Type",
+                &r#type.to_string(),
+                config::parse_color(&settings.type_color),
+            ),
+            "Artists" => print_line("Artists", &artists, config::parse_color(&settings.artists_color)),
+            "Album" => print_line("Album", &album.name, config::parse_color(&settings.album_color)),
+            "Popularity" => print_line(
+                "Popularity",
+                &format!("{popularity}%"),
+                config::parse_color(&settings.popularity_color),
+            ),
+            "Duration" => print_line(
+                "Duration",
+                &format_time(duration),
+                config::parse_color(&settings.duration_color),
+            ),
+            "Explicit" => print_line(
+                "Explicit",
+                if explicit { "Yes" } else { "No" },
+                config::parse_color(&settings.explicit_color),
+            ),
+            _ => (),
+        }
+    }
 
     if let Some(id) = id {
         let track_link = make_hyperlink("link", &id.url());

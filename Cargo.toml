@@ -1,14 +1,16 @@
 [package]
-name = "music-fetch"
+name = "sfetch"
 version = "0.1.0"
 edition = "2024"
 
 [dependencies]
 chrono = "0.4.42"
+config = "0.15.19"
 crossterm = "0.29.0"
 dotenvy = "0.15.7"
 image = "0.25.9"
 reqwest = "0.12.24"
 rspotify = { version = "0.15.3", features = ["cli"] }
+serde = { version = "1.0.228", features = ["derive"] }
 tokio = { version = "1.48.0", features = ["full"] }
 viuer = "0.10.0"
